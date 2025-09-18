@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: drupal-config
+  namespace: ubiqus-dev
+data:
+  # Project Configuration
+  PROJECT_NAME: "ubiqus"
+  DOMAIN: "ubiqus.127.0.0.1.nip.io"
+  DOMAINS_ALLOWED: "ubiqus.127.0.0.1.nip.io"
+  SUBDOMAIN: ""
+  PROTOCOL: "http"
+  
+  # Database Configuration
+  MARIADB_TAG: "10.7"
+  DB_NAME: "ubiqusme"
+  DB_USER: "ubiqusmeUser"
+  DB_PORT: "3306"
+  DB_TYPE: "mysql"
+  DB_HOST: "mariadb-service"  # Kubernetes service name
+  
+  # Drupal Configuration
+  DRUPAL_LANGCODE: "en"
+  DRUPAL_SITE_NAME: "ubiqus.me"
+  DRUPAL_SITE_MAIL: "isaac.gasi@gmail.com"
+  DRUPAL_ACCOUNT_NAME: "root"
+  DRUPAL_ACCOUNT_MAIL: "isaac.gasi@gmail.com"
+  DRUPAL_PROFILE: "standard"
+  
+  # Environment Configuration
+  HASH_ENV: "k8s-local"
+  HASH_VERSION: "k8s-local"
+  COMPOSER_MEMORY_LIMIT: "-1"
+  ROOT: "/var/www/html/web"
+  PROJECT_WEBROOT: "web"
+  BASE_PATH: "/var/www/html"
+  
+  # PHP Configuration
+  php.ini: |
+    memory_limit = 512M
+    upload_max_filesize = 100M
+    post_max_size = 100M
+    max_execution_time = 300
+    max_input_vars = 3000

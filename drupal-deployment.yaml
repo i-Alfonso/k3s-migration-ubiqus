@@ -1,0 +1,131 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drupal
+  namespace: ubiqus-dev
+  labels:
+    app: drupal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: drupal
+  template:
+    metadata:
+      labels:
+        app: drupal
+    spec:
+      imagePullSecrets:
+        - name: gitea-registry-secret # Reference to Gitea registry secret
+      containers:
+        - name: drupal
+          image: gitea.andor.cloud/andor/ubiqus.me-docker-image-php/php-8.3-image-dev:1.3
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            # Environment variables from ConfigMap
+            - name: PROJECT_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: PROJECT_NAME
+            - name: DOMAIN
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DOMAIN
+            - name: PROJECT_WEBROOT
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: PROJECT_WEBROOT
+            - name: DOMAINS_ALLOWED
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DOMAINS_ALLOWED
+            - name: DB_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DB_HOST
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DB_NAME
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DB_USER
+            - name: DB_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DB_PORT
+            - name: DB_TYPE
+              valueFrom:
+                configMapKeyRef:
+                  name: drupal-config
+                  key: DB_TYPE
+            # Sensitive environment variables from Secrets
+            - name: DB_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: drupal-secrets
+                  key: DB_PASS
+            - name: DRUPAL_ACCOUNT_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: drupal-secrets
+                  key: DRUPAL_ACCOUNT_PASS
+          volumeMounts:
+            - name: drupal-files
+              mountPath: /var/www/html/web/sites/default/files
+            - name: drupal-settings
+              mountPath: /var/www/html/web/sites/default/settings
+            - name: php-config
+              mountPath: /usr/local/etc/php/php.ini
+              subPath: php.ini
+            - name: drupal-source
+              mountPath: /var/www/html
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
+      volumes:
+        - name: drupal-files
+          persistentVolumeClaim:
+            claimName: drupal-files-pvc
+        - name: drupal-settings
+          persistentVolumeClaim:
+            claimName: drupal-settings-pvc
+        - name: php-config
+          configMap:
+            name: drupal-config
+            items:
+            - key: php.ini
+              path: php.ini
+        - name: drupal-source
+          hostPath:
+            path: /var/lib/rancher/k3s/storage/ubiqus-source
+            type: Directory
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: drupal-service
+  namespace: ubiqus-dev
+spec:
+  selector:
+    app: drupal
+  ports:
+    - port: 80
+      targetPort: 80
+  type: ClusterIP
